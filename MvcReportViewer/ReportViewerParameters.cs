@@ -37,5 +37,7 @@ namespace MvcReportViewer
         public ControlSettings ControlSettings { get; set; }
 
         public string EventsHandlerType { get; set; }
+        public string AspxViewer { get; set; }
+        public string AspxViewerJavaScript { get; set; }
     }
 }

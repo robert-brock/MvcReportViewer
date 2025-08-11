@@ -9,7 +9,7 @@ namespace MvcReportViewer
 {
     internal class ReportViewerParametersParser
     {
-        private static readonly ReportViewerConfiguration Config = new ReportViewerConfiguration();
+        public static readonly ReportViewerConfiguration Config = new ReportViewerConfiguration();
 
         public ReportViewerParameters Parse(NameValueCollection queryString)
         {

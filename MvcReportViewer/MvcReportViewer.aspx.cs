@@ -45,6 +45,8 @@ namespace MvcReportViewer
                 {
                     ReportViewerParametersParser parser = new ReportViewerParametersParser();
                     ReportViewerParameters parameters = Request.Form.Count > 0 ? parser.Parse(Request.Form) : parser.Parse(Request.QueryString);
+                    parameters.AspxViewer = ReportViewerParametersParser.Config.AspxViewer;
+                    parameters.AspxViewerJavaScript = ReportViewerParametersParser.Config.AspxViewerJavaScript;
 
                     string hasHeightChangedScript = string.Format(
                         IsHeightChangedJs,
@@ -99,7 +101,7 @@ namespace MvcReportViewer
                 ScriptManager.AsyncPostBackTimeout = (int)parameters.ControlSettings.AsyncPostBackTimeout;
             }
 
-            string javaScriptApi = _config.AspxViewerJavaScript;
+            string javaScriptApi = parameters.AspxViewerJavaScript;
             if (string.IsNullOrEmpty(javaScriptApi))
             {
                 throw new MvcReportViewerException("MvcReportViewer.js location is not found. Make sure you have MvcReportViewer.AspxViewerJavaScript in your Web.config.");

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Microsoft.Reporting.WebForms;
 using System.Web.UI.WebControls;
 
@@ -8,7 +9,7 @@ namespace MvcReportViewer
     {
         public static void Initialize(this ReportViewer reportViewer, ReportViewerParameters parameters)
         {
-            var handlers = CreateEventHandlers(parameters);
+            IReportViewerEventsHandler handlers = CreateEventHandlers(parameters);
 
             if (parameters.ProcessingMode == ProcessingMode.Remote)
             {
@@ -29,7 +30,7 @@ namespace MvcReportViewer
 
         public static void SetupDrillthrough(this ReportViewer reportViewer, string eventsHandlerType)
         {
-            var handlers = CreateEventHandlers(eventsHandlerType);
+            IReportViewerEventsHandler handlers = CreateEventHandlers(eventsHandlerType);
             if (handlers != null)
             {
                 reportViewer.Drillthrough += (sender, e) => handlers.OnDrillthrough(reportViewer, e);
@@ -39,7 +40,7 @@ namespace MvcReportViewer
         private static void SetupLocalProcessing(ReportViewer reportViewer, ReportViewerParameters parameters, IReportViewerEventsHandler handlers)
         {
             reportViewer.ProcessingMode = ProcessingMode.Local;
-            var localReport = reportViewer.LocalReport;
+            LocalReport localReport = reportViewer.LocalReport;
             localReport.ReportPath = parameters.ReportPath;
 
             if (parameters.ControlSettings?.UseCurrentAppDomainPermissionSet != null &&
@@ -79,10 +80,10 @@ namespace MvcReportViewer
                     throw new MvcReportViewerException("MvcReportViewer control ID is missing");
                 }
 
-                var dataSourceProvider = LocalReportDataSourceProviderFactory.Current.Create();
-                var dataSources = dataSourceProvider.Get((Guid)parameters.ControlId);
+                ILocalReportDataSourceProvider dataSourceProvider = LocalReportDataSourceProviderFactory.Current.Create();
+                IEnumerable<ReportDataSource> dataSources = dataSourceProvider.Get((Guid)parameters.ControlId);
                 localReport.DataSources.Clear();
-                foreach (var dataSource in dataSources)
+                foreach (ReportDataSource dataSource in dataSources)
                 {
                     localReport.DataSources.Add(dataSource);
                 }
@@ -93,14 +94,14 @@ namespace MvcReportViewer
         private static void SetupRemoteProcessing(ReportViewer reportViewer, ReportViewerParameters parameters)
         {
             reportViewer.ProcessingMode = ProcessingMode.Remote;
-            var serverReport = reportViewer.ServerReport;
+            ServerReport serverReport = reportViewer.ServerReport;
             serverReport.ReportServerUrl = new Uri(parameters.ReportServerUrl);
             serverReport.ReportPath = parameters.ReportPath;
             if (!string.IsNullOrEmpty(parameters.Username))
             {
                 if (parameters.IsAzureSsrs)
                 {
-                    var server = serverReport.ReportServerUrl.Host;
+                    string server = serverReport.ReportServerUrl.Host;
                     serverReport.ReportServerCredentials = new AzureReportServerCredentials(
                         parameters.Username,
                         parameters.Password,
@@ -334,13 +335,13 @@ namespace MvcReportViewer
                 return null;
             }
 
-            var handlersType = Type.GetType(eventsHandlerType);
+            Type handlersType = Type.GetType(eventsHandlerType);
             if (handlersType == null)
             {
                 throw new MvcReportViewerException($"Type {eventsHandlerType} is not found");
             }
 
-            var handlers = Activator.CreateInstance(handlersType) as IReportViewerEventsHandler;
+            IReportViewerEventsHandler handlers = Activator.CreateInstance(handlersType) as IReportViewerEventsHandler;
             if (handlers == null)
             {
                 throw new MvcReportViewerException(
