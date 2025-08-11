@@ -129,7 +129,7 @@ namespace MvcReportViewer
         {
             Validate();
 
-            var reportViewer = new ReportViewer();
+            ReportViewer reportViewer = new ReportViewer();
             reportViewer.Initialize(_viewerParameters);
             ValidateReportFormat(reportViewer);
 
@@ -139,7 +139,7 @@ namespace MvcReportViewer
             if (_viewerParameters.ProcessingMode == ProcessingMode.Remote)
             {
                 string extension;
-                var format = ReportFormat2String(ReportFormat);
+                string format = ReportFormat2String(ReportFormat);
 
                 output = reportViewer.ServerReport.Render(
                     format,
@@ -150,12 +150,12 @@ namespace MvcReportViewer
             }
             else
             {
-                var localReport = reportViewer.LocalReport;
+                LocalReport localReport = reportViewer.LocalReport;
                 if (_viewerParameters.LocalReportDataSources != null)
                 {
-                    foreach(var dataSource in _viewerParameters.LocalReportDataSources)
+                    foreach(KeyValuePair<string, DataTable> dataSource in _viewerParameters.LocalReportDataSources)
                     {
-                        var reportDataSource = new ReportDataSource(dataSource.Key, dataSource.Value);
+                        ReportDataSource reportDataSource = new ReportDataSource(dataSource.Key, dataSource.Value);
                         localReport.DataSources.Add(reportDataSource);
                     }
                 }
@@ -165,9 +165,9 @@ namespace MvcReportViewer
                 string encoding;
                 string extension;
 
-                var format = ReportFormat2String(ReportFormat);
+                string format = ReportFormat2String(ReportFormat);
 
-                var report = localReport.Render(
+                byte[] report = localReport.Render(
                     format, 
                     null,
                     out mimeType,
@@ -181,7 +181,7 @@ namespace MvcReportViewer
 
             if (!string.IsNullOrEmpty(_filename))
             {
-                var response = HttpContext.Current.Response;
+                HttpResponse response = HttpContext.Current.Response;
                 response.ContentType = mimeType;
                 response.AddHeader("Content-Disposition", $"attachment; filename={_filename}");
             }
@@ -196,16 +196,16 @@ namespace MvcReportViewer
                 return;
             }
 
-            foreach (var reportParameter in reportParameters)
+            foreach (KeyValuePair<string, object> reportParameter in reportParameters)
             {
-                var parameterName = reportParameter.Key;
-                var parameterValue = reportParameter.Value;
-                var parameterList = parameterValue as IEnumerable;
+                string parameterName = reportParameter.Key;
+                object parameterValue = reportParameter.Value;
+                IEnumerable parameterList = parameterValue as IEnumerable;
                 if (parameterList != null && !(parameterValue is string))
                 {
                     // I can loop through the values. User is using an array or a list.
 
-                    foreach(var value in parameterList)
+                    foreach(object value in parameterList)
                     {
                         if (_viewerParameters.ReportParameters.ContainsKey(parameterName))
                         {
@@ -213,7 +213,7 @@ namespace MvcReportViewer
                         }
                         else
                         {
-                            var parameter = new ReportParameter(parameterName);
+                            ReportParameter parameter = new ReportParameter(parameterName);
                             parameter.Values.Add(value.ToString());
                             _viewerParameters.ReportParameters.Add(parameterName, parameter);
                         }
@@ -229,7 +229,7 @@ namespace MvcReportViewer
                     }
                     else
                     {
-                        var parameter = new ReportParameter(parameterName);
+                        ReportParameter parameter = new ReportParameter(parameterName);
                         parameter.Values.Add(reportParameter.Value?.ToString());
                         _viewerParameters.ReportParameters.Add(parameterName, parameter);
                     }
@@ -258,8 +258,8 @@ namespace MvcReportViewer
 
         private void ValidateReportFormat(ReportViewer reportViewer)
         {
-            var format = ReportFormat2String(ReportFormat);
-            var formats = _viewerParameters.ProcessingMode == ProcessingMode.Remote
+            string format = ReportFormat2String(ReportFormat);
+            RenderingExtension[] formats = _viewerParameters.ProcessingMode == ProcessingMode.Remote
                 ? reportViewer.ServerReport.ListRenderingExtensions()
                 : reportViewer.LocalReport.ListRenderingExtensions();
 

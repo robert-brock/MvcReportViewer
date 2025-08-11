@@ -18,29 +18,29 @@ namespace MvcReportViewer
                 throw new ArgumentNullException(nameof(queryString));
             }
 
-            var isEncrypted = CheckEncryption(ref queryString);
+            bool isEncrypted = CheckEncryption(ref queryString);
 
-            var settinsManager = new ControlSettingsManager(isEncrypted);
+            ControlSettingsManager settinsManager = new ControlSettingsManager(isEncrypted);
 
-            var parameters = InitializeDefaults();
+            ReportViewerParameters parameters = InitializeDefaults();
             ResetDefaultCredentials(queryString, parameters);
             parameters.ControlSettings = settinsManager.Deserialize(queryString);
 
-            foreach (var key in queryString.AllKeys)
+            foreach (string key in queryString.AllKeys)
             {
-                var urlParam = queryString[key];
+                string urlParam = queryString[key];
                 if (key.EqualsIgnoreCase(UriParameters.ReportPath))
                 {
                     parameters.ReportPath = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
                 }
                 else if (key.EqualsIgnoreCase(UriParameters.ControlId))
                 {
-                    var parameter = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
+                    string parameter = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
                     parameters.ControlId = Guid.Parse(parameter);
                 }
                 else if (key.EqualsIgnoreCase(UriParameters.ProcessingMode))
                 {
-                    var parameter = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
+                    string parameter = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
                     parameters.ProcessingMode = (ProcessingMode)Enum.Parse(typeof(ProcessingMode), parameter);
                 }
                 else if (key.EqualsIgnoreCase(UriParameters.ReportServerUrl))
@@ -61,20 +61,20 @@ namespace MvcReportViewer
                 }
                 else if (key.EqualsIgnoreCase(UriParameters.DataSourceCredentials))
                 {
-                    var json = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
+                    string json = isEncrypted ? SecurityUtil.Decrypt(urlParam) : urlParam;
                     parameters.DataSourceCredentials = JsonConvert.DeserializeObject<DataSourceCredentials[]>(json);
                 }
                 else if (!settinsManager.IsControlSetting(key))
                 {
-                    var values = queryString.GetValues(key);
+                    string[] values = queryString.GetValues(key);
                     if (values != null)
                     {
-                        foreach (var value in values)
+                        foreach (string value in values)
                         {
-                            var realValue = isEncrypted ? SecurityUtil.Decrypt(value) : value;
-                            var parsedKey = ParseKey(key);
-                            var realKey = parsedKey.Item1;
-                            var isVisible = parsedKey.Item2;
+                            string realValue = isEncrypted ? SecurityUtil.Decrypt(value) : value;
+                            Tuple<string, bool> parsedKey = ParseKey(key);
+                            string realKey = parsedKey.Item1;
+                            bool isVisible = parsedKey.Item2;
 
                             if (parameters.ReportParameters.ContainsKey(realKey))
                             {
@@ -82,7 +82,7 @@ namespace MvcReportViewer
                             }
                             else
                             {
-                                var reportParameter = new ReportParameter(realKey) {Visible = isVisible};
+                                ReportParameter reportParameter = new ReportParameter(realKey) {Visible = isVisible};
                                 reportParameter.Values.Add(realValue);
                                 parameters.ReportParameters.Add(realKey, reportParameter);
                             }
@@ -112,7 +112,7 @@ namespace MvcReportViewer
                 return new Tuple<string, bool>(key, true);
             }
 
-            var parts = key.Split(new[] { MvcReportViewerIframe.VisibilitySeparator }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = key.Split(new[] { MvcReportViewerIframe.VisibilitySeparator }, StringSplitOptions.RemoveEmptyEntries);
             bool isVisible;
             if (parts.Length != 2 || !bool.TryParse(parts[1], out isVisible))
             {
@@ -124,7 +124,7 @@ namespace MvcReportViewer
 
         private static bool CheckEncryption(ref NameValueCollection source)
         {
-            var isEncrypted = Config.EncryptParameters;
+            bool isEncrypted = Config.EncryptParameters;
 
             // each parameter is encrypted when POST method is used
             if (string.Compare(HttpContext.Current.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase) == 0)
@@ -137,8 +137,8 @@ namespace MvcReportViewer
                 return false;
             }
 
-            var encrypted = source[UriParameters.Encrypted];
-            var decrypted = SecurityUtil.Decrypt(encrypted);
+            string encrypted = source[UriParameters.Encrypted];
+            string decrypted = SecurityUtil.Decrypt(encrypted);
             source = HttpUtility.ParseQueryString(decrypted);
             return false;                                       // Return false here because we have already decrypted query string
         }
@@ -155,7 +155,7 @@ namespace MvcReportViewer
 
         private ReportViewerParameters InitializeDefaults()
         {
-            var parameters = new ReportViewerParameters
+            ReportViewerParameters parameters = new ReportViewerParameters
                 {
                     ReportServerUrl = Config.ReportServerUrl,
                     Username = Config.Username,

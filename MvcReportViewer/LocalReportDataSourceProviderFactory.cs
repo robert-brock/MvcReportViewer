@@ -21,7 +21,7 @@ namespace MvcReportViewer
                     return _factory;
                 }
 
-                var resolver = DependencyResolver.Current;
+                IDependencyResolver resolver = DependencyResolver.Current;
                 lock(SyncRoot)
                 {
                     _factory = resolver.GetService<LocalReportDataSourceProviderFactory>() ??
@@ -34,8 +34,8 @@ namespace MvcReportViewer
 
         public virtual ILocalReportDataSourceProvider Create()
         {
-            var resolver = DependencyResolver.Current;
-            var provider = resolver.GetService<ILocalReportDataSourceProvider>();
+            IDependencyResolver resolver = DependencyResolver.Current;
+            ILocalReportDataSourceProvider provider = resolver.GetService<ILocalReportDataSourceProvider>();
             if (provider != null)
             {
                 return provider;
@@ -43,7 +43,7 @@ namespace MvcReportViewer
 
             // Try to get data source provider from database settings
 
-            var providerTypeName = _config.LocalDataSourceProvider;
+            string providerTypeName = _config.LocalDataSourceProvider;
             if (string.IsNullOrEmpty(providerTypeName))
             {
                 throw new MvcReportViewerException("Local Data Source Provider configuration is not found in the Web.config");
@@ -51,7 +51,7 @@ namespace MvcReportViewer
 
             try
             {
-                var providerType = Type.GetType(providerTypeName);
+                Type providerType = Type.GetType(providerTypeName);
                 if (providerType == null)
                 {
                     throw new InvalidOperationException($"Cannot find {providerTypeName} type");    

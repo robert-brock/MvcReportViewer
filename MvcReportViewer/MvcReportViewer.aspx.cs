@@ -16,11 +16,21 @@ namespace MvcReportViewer
 
         private const string EventHandlers = "MvcReportViewer.EventHandlers";
 
-        private readonly ReportViewerConfiguration _config = new ReportViewerConfiguration();
+        public ReportViewerConfiguration _config;
 
         protected ReportViewer ReportViewer;
 
         protected ScriptManager ScriptManager;
+
+        public MvcReportViewer()
+        {
+
+        }
+
+        public MvcReportViewer(MvcReportViewerSettings mvcReportViewerSettings)
+        {
+            _config = new ReportViewerConfiguration(mvcReportViewerSettings);
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -33,15 +43,15 @@ namespace MvcReportViewer
             {
                 if (!IsPostBack)
                 {
-                    var parser = new ReportViewerParametersParser();
-                    var parameters = Request.Form.Count > 0 ? parser.Parse(Request.Form) : parser.Parse(Request.QueryString);
+                    ReportViewerParametersParser parser = new ReportViewerParametersParser();
+                    ReportViewerParameters parameters = Request.Form.Count > 0 ? parser.Parse(Request.Form) : parser.Parse(Request.QueryString);
 
-                    var hasHeightChangedScript = string.Format(
+                    string hasHeightChangedScript = string.Format(
                         IsHeightChangedJs,
                         parameters.ControlSettings.Height == null ? "false" : "true");
                     ClientScript.RegisterStartupScript(GetType(), "IsHeightChangedJS", hasHeightChangedScript);
 
-                    var showPrintButtonScript = string.Format(ShowPrintButtonJs,
+                    string showPrintButtonScript = string.Format(ShowPrintButtonJs,
                         parameters.ControlSettings.ShowPrintButton == false ? "false" : "true");
                     ClientScript.RegisterStartupScript(GetType(), "ShowPrintButtonJs", showPrintButtonScript);
 
@@ -59,7 +69,7 @@ namespace MvcReportViewer
                 else
                 {
                     // Drillthrough event has to be configured no matter what.
-                    var eventHandlers = ViewState[EventHandlers] as string;
+                    string eventHandlers = ViewState[EventHandlers] as string;
                     if (!string.IsNullOrEmpty(eventHandlers))
                     {
                         ReportViewer.SetupDrillthrough(eventHandlers);
@@ -68,7 +78,7 @@ namespace MvcReportViewer
             }
             catch (Exception e)
             {
-                var result = RedirectToErrorPage(e);
+                bool result = RedirectToErrorPage(e);
                 if (!result)
                 {
                     throw;
@@ -89,7 +99,7 @@ namespace MvcReportViewer
                 ScriptManager.AsyncPostBackTimeout = (int)parameters.ControlSettings.AsyncPostBackTimeout;
             }
 
-            var javaScriptApi = _config.AspxViewerJavaScript;
+            string javaScriptApi = _config.AspxViewerJavaScript;
             if (string.IsNullOrEmpty(javaScriptApi))
             {
                 throw new MvcReportViewerException("MvcReportViewer.js location is not found. Make sure you have MvcReportViewer.AspxViewerJavaScript in your Web.config.");
@@ -107,13 +117,13 @@ namespace MvcReportViewer
         {
             Trace.Warn("MvcReportViewer", exception.Message);
 
-            var errorPage = _config.ErrorPage;
+            string errorPage = _config.ErrorPage;
             if (!_config.ShowErrorPage || string.IsNullOrEmpty(errorPage))
             {
                 return false;
             }
 
-            var errorUrl = $"{errorPage}?error={Server.UrlEncode(exception.Message)}&errorType={Server.UrlEncode(exception.GetType().FullName)}";
+            string errorUrl = $"{errorPage}?error={Server.UrlEncode(exception.Message)}&errorType={Server.UrlEncode(exception.GetType().FullName)}";
 
             Response.Redirect(errorUrl);
             return true;

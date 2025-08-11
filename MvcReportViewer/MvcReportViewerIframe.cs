@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
 using System.Web.Mvc;
+using System.Web.Routing;
 using System.Web.UI.WebControls;
 using Microsoft.Reporting.WebForms;
 using MvcReportViewer.Configuration;
@@ -66,7 +68,7 @@ if (formElement{0}) {{
 
         static MvcReportViewerIframe()
         {
-            var response = HttpContext.Current?.Response;
+            HttpResponse response = HttpContext.Current?.Response;
             if (response != null)
             {
                 _applyAppPathModifier = response.ApplyAppPathModifier;
@@ -246,11 +248,11 @@ if (formElement{0}) {{
 
         private string GetIframeUsingPostMethod()
         {
-            var iframeId = GenerateId();
-            var formId = GenerateId();
+            string iframeId = GenerateId();
+            string formId = GenerateId();
 
             // <form method="POST" action="/MvcReportViewer.aspx">...</form>
-            var form = new TagBuilder("form");
+            TagBuilder form = new TagBuilder("form");
             form.MergeAttribute("method", "POST");
             form.MergeAttribute("action", _aspxViewer);
             form.MergeAttribute("target", iframeId);
@@ -258,17 +260,17 @@ if (formElement{0}) {{
             form.InnerHtml = BuildIframeFormFields();
 
             // <iframe />
-            var iframe = new TagBuilder("iframe");
+            TagBuilder iframe = new TagBuilder("iframe");
             iframe.MergeAttributes(_htmlAttributes);
             iframe.MergeAttribute("name", iframeId);
             iframe.GenerateId(iframeId);
             
             // <script>...</script>
-            var script = new StringBuilder("<script>");
+            StringBuilder script = new StringBuilder("<script>");
             script.AppendFormat(JsPostForm, formId);
             script.Append("</script>");
 
-            var html = new StringBuilder();
+            StringBuilder html = new StringBuilder();
             html.Append(form);
             html.Append(iframe);
             html.Append(script);
@@ -283,7 +285,7 @@ if (formElement{0}) {{
 
         private string BuildIframeFormFields()
         {
-            var html = new StringBuilder();
+            StringBuilder html = new StringBuilder();
 
             html.Append(CreateHiddenField(UriParameters.ControlId, ControlId));
             html.Append(CreateHiddenField(UriParameters.ProcessingMode, _processingMode));
@@ -314,7 +316,7 @@ if (formElement{0}) {{
                 html.Append(CreateHiddenField(UriParameters.DataSourceCredentials, JsonConvert.SerializeObject(_dataSourceCredentials)));
             }
 
-            var frameHeight = GetFrameHeight();
+            Tuple<int, UnitType> frameHeight = GetFrameHeight();
             if (frameHeight != null)
             {
                 if (_controlSettings == null)
@@ -325,32 +327,32 @@ if (formElement{0}) {{
                 _controlSettings.FrameHeight = new Unit(frameHeight.Item1, frameHeight.Item2);
             }
 
-            var serializedSettings = _settingsManager.Serialize(_controlSettings);
-            foreach (var setting in serializedSettings)
+            IDictionary<string, string> serializedSettings = _settingsManager.Serialize(_controlSettings);
+            foreach (KeyValuePair<string, string> setting in serializedSettings)
             {
                 html.Append(CreateHiddenField(setting.Key, setting.Value));
             }
         
             if (_reportParameters != null)
             {
-                foreach (var parameter in _reportParameters)
+                foreach (KeyValuePair<string, object> parameter in _reportParameters)
                 {
                     if (parameter.Value == null)
                     {
                         continue;
                     }
 
-                    var multiple = parameter.Value as IEnumerable;
+                    IEnumerable multiple = parameter.Value as IEnumerable;
                     if (parameter.Value is string || multiple == null)
                     {
-                        var value = ConvertValueToString(parameter.Value);
+                        string value = ConvertValueToString(parameter.Value);
                         html.Append(CreateHiddenField(parameter.Key, value));
                     }
                     else
                     {
-                        foreach (var v in multiple)
+                        foreach (object v in multiple)
                         {
-                            var value = ConvertValueToString(v);
+                            string value = ConvertValueToString(v);
                             html.Append(CreateHiddenField(parameter.Key, value));
                         }
                     }
@@ -362,11 +364,11 @@ if (formElement{0}) {{
 
         private string CreateHiddenField<T>(string name, T value)
         {
-            var tag = new TagBuilder("input");
+            TagBuilder tag = new TagBuilder("input");
             tag.MergeAttribute("type", "hidden");
             tag.MergeAttribute("name", name);
 
-            var strValue = value.ToString();
+            string strValue = value.ToString();
             if (_encryptParameters)
             {
                 strValue = SecurityUtil.Encrypt(strValue);
@@ -379,8 +381,8 @@ if (formElement{0}) {{
 
         private string GetIframeUsingGetMethod()
         {
-            var iframe = new TagBuilder("iframe");
-            var uri = PrepareViewerUri();
+            TagBuilder iframe = new TagBuilder("iframe");
+            string uri = PrepareViewerUri();
             iframe.MergeAttribute("src", uri);
             iframe.MergeAttributes(_htmlAttributes);
             return iframe.ToString();
@@ -388,7 +390,7 @@ if (formElement{0}) {{
 
         private string PrepareViewerUri()
         {
-            var query = HttpUtility.ParseQueryString(string.Empty);
+            NameValueCollection query = HttpUtility.ParseQueryString(string.Empty);
             query[UriParameters.ControlId] = ControlId.ToString();
             query[UriParameters.ProcessingMode] = _processingMode.ToString();
             if (!string.IsNullOrEmpty(_reportPath))
@@ -417,7 +419,7 @@ if (formElement{0}) {{
                 query[UriParameters.DataSourceCredentials] = JsonConvert.SerializeObject(_dataSourceCredentials);
             }
 
-            var frameHeight = GetFrameHeight();
+            Tuple<int, UnitType> frameHeight = GetFrameHeight();
             if (frameHeight != null)
             {
                 if (_controlSettings == null)
@@ -428,32 +430,32 @@ if (formElement{0}) {{
                 _controlSettings.FrameHeight = new Unit(frameHeight.Item1, frameHeight.Item2);    
             }
 
-            var serializedSettings = _settingsManager.Serialize(_controlSettings);
-            foreach (var setting in serializedSettings)
+            IDictionary<string, string> serializedSettings = _settingsManager.Serialize(_controlSettings);
+            foreach (KeyValuePair<string, string> setting in serializedSettings)
             {
                 query[setting.Key] = setting.Value;
             }
 
             if (_reportParameters != null)
             {
-                foreach (var parameter in _reportParameters)
+                foreach (KeyValuePair<string, object> parameter in _reportParameters)
                 {
                     if (parameter.Value == null)
                     {
                         continue;
                     }
 
-                    var multiple = parameter.Value as IEnumerable;
+                    IEnumerable multiple = parameter.Value as IEnumerable;
                     if (parameter.Value is string || multiple == null)
                     {
-                        var value = ConvertValueToString(parameter.Value);
+                        string value = ConvertValueToString(parameter.Value);
                         query.Add(parameter.Key, value);
                     }
                     else
                     {
-                        foreach (var v in multiple)
+                        foreach (object v in multiple)
                         {
-                            var value = ConvertValueToString(v);
+                            string value = ConvertValueToString(v);
                             query.Add(parameter.Key, value);
                         }
                     }
@@ -471,7 +473,7 @@ if (formElement{0}) {{
                 return uri + "?" + query;
             }
 
-            var encryptedQuery = UriParameters.Encrypted + "=" + SecurityUtil.Encrypt(query.ToString());
+            string encryptedQuery = UriParameters.Encrypted + "=" + SecurityUtil.Encrypt(query.ToString());
             return uri + "?" + encryptedQuery;
         }
 
@@ -482,8 +484,8 @@ if (formElement{0}) {{
                 return null;
             }
 
-            var iframeHeight = string.Empty;
-            foreach (var key in _htmlAttributes.Keys)
+            string iframeHeight = string.Empty;
+            foreach (string key in _htmlAttributes.Keys)
             {
                 if (string.Compare(key, "height", StringComparison.InvariantCultureIgnoreCase) == 0)
                 {
@@ -497,13 +499,13 @@ if (formElement{0}) {{
                 return null;
             }
 
-            var raw = _htmlAttributes[iframeHeight].ToString().Trim();
+            string raw = _htmlAttributes[iframeHeight].ToString().Trim();
             if (!Regex.IsMatch(raw, @"^[\d]+[%|px]*$"))
             {
                 return null;
             }
 
-            var heightMatch = Regex.Match(raw, @"^[\d]+");
+            Match heightMatch = Regex.Match(raw, @"^[\d]+");
             if (!heightMatch.Success)
             {
                 return null;
@@ -515,7 +517,7 @@ if (formElement{0}) {{
                 return null;
             }
 
-            var unitType = raw.EndsWith("%") ? UnitType.Percentage : UnitType.Pixel;
+            UnitType unitType = raw.EndsWith("%") ? UnitType.Percentage : UnitType.Pixel;
             value -= unitType == UnitType.Pixel ? 20 : 1;
             return new Tuple<int, UnitType>(value, unitType);
         }
@@ -627,7 +629,7 @@ if (formElement{0}) {{
         /// <returns>An instance of MvcViewerOptions class.</returns>
         public IMvcReportViewerOptions Attributes(object htmlAttributes)
         {
-            var attributes = htmlAttributes == null ?
+            RouteValueDictionary attributes = htmlAttributes == null ?
                 null :
                 HtmlHelper.AnonymousObjectToHtmlAttributes(htmlAttributes);
             _htmlAttributes = attributes;
@@ -676,7 +678,7 @@ if (formElement{0}) {{
         /// <returns></returns>
         public IMvcReportViewerOptions LocalDataSource<T>(string dataSourceName, T dataSource)
         {
-            var provider = LocalReportDataSourceProviderFactory.Current.Create();
+            ILocalReportDataSourceProvider provider = LocalReportDataSourceProviderFactory.Current.Create();
             provider.Add(ControlId, dataSourceName, dataSource);
 
             return this;
